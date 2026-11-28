@@ -17,7 +17,7 @@
       "binding": "DB",
       "database_name": "xemgihomnay",
       // Thay bằng id thật sau khi chạy: npx wrangler d1 create xemgihomnay
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "32a8a454-0e79-453d-9da2-603968abe26c",
       "migrations_dir": "migrations"
     }
   ]
