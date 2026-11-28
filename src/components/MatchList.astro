@@ -1,0 +1,52 @@
+---
+import type { MatchRow } from "../lib/queries";
+import { formatKickoff } from "../lib/time";
+import { hasScore, isLive, statusLabel } from "../lib/status";
+import { byCode } from "../lib/competitions";
+
+interface Props { matches: MatchRow[]; showCompetition?: boolean; showDate?: boolean }
+const { matches, showCompetition = true, showDate = false } = Astro.props;
+const dateFmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit" });
+---
+<ul class="matches">
+  {matches.map((m) => (
+    <li class="match" data-match-id={m.id}>
+      <div class="time">
+        {showDate && <span class="date">{dateFmt.format(new Date(m.utc_date))}</span>}
+        <span class="kickoff">{formatKickoff(m.utc_date)}</span>
+        <span class:list={["status", { live: isLive(m.status) }]} data-status>{statusLabel(m.status)}</span>
+      </div>
+      <div class="teams">
+        <div class="team">
+          {m.home_crest && <img src={m.home_crest} alt="" width="20" height="20" loading="lazy" />}
+          <span>{m.home_short ?? m.home_name ?? "Chưa xác định"}</span>
+        </div>
+        <div class="team">
+          {m.away_crest && <img src={m.away_crest} alt="" width="20" height="20" loading="lazy" />}
+          <span>{m.away_short ?? m.away_name ?? "Chưa xác định"}</span>
+        </div>
+      </div>
+      <div class="score" data-score>
+        {hasScore(m.status) ? <><span>{m.home_score ?? "-"}</span><span>{m.away_score ?? "-"}</span></> : null}
+      </div>
+      {showCompetition && <div class="comp muted">{byCode(m.competition_code)?.nameVi ?? m.competition_name}</div>}
+    </li>
+  ))}
+</ul>
+
+<style>
+  .matches { list-style: none; margin: 0; padding: 0; }
+  .match { display: grid; grid-template-columns: 64px 1fr auto; gap: 4px 12px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--line); }
+  .match:first-child { border-top: 0; }
+  .time { display: flex; flex-direction: column; font-size: .85rem; }
+  .date { color: var(--muted); font-size: .75rem; }
+  .kickoff { font-variant-numeric: tabular-nums; }
+  .status { color: var(--muted); font-size: .72rem; }
+  .status.live { color: var(--live); font-weight: 600; }
+  .teams { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .team { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .team span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .team img { flex: none; object-fit: contain; }
+  .score { display: flex; flex-direction: column; gap: 4px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; min-width: 1.5em; }
+  .comp { grid-column: 2 / -1; font-size: .75rem; }
+</style>

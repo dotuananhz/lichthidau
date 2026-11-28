@@ -1,0 +1,25 @@
+{
+  "name": "xemgihomnay",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro build && wrangler dev --test-scheduled",
+    "deploy": "astro build && wrangler deploy",
+    "db:migrate:local": "wrangler d1 migrations apply xemgihomnay --local",
+    "db:migrate:remote": "wrangler d1 migrations apply xemgihomnay --remote",
+    "typecheck": "astro check",
+    "test": "node --test --experimental-strip-types src/lib/*.test.ts"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "^14.4.9",
+    "astro": "^7.4.13"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@cloudflare/workers-types": "^5.20261128.1",
+    "typescript": "^5.9.3",
+    "wrangler": "^4.169.0"
+  }
+}

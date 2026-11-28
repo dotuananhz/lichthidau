@@ -1,0 +1,77 @@
+---
+import Base from "../../layouts/Base.astro";
+import MatchList from "../../components/MatchList.astro";
+import { bySlug } from "../../lib/competitions";
+import { competitionMatches, standings } from "../../lib/queries";
+
+const comp = bySlug(Astro.params.slug ?? "");
+if (!comp) return new Response("Không tìm thấy giải", { status: 404 });
+
+const [upcoming, results, table] = await Promise.all([
+  competitionMatches(comp.code, "next", 20),
+  competitionMatches(comp.code, "past", 10),
+  standings(comp.code),
+]);
+
+// Giải có bảng đấu (Champions League, World Cup...) chia BXH theo nhóm.
+const groups = new Map<string, typeof table>();
+for (const row of table) {
+  const list = groups.get(row.grp) ?? [];
+  list.push(row);
+  groups.set(row.grp, list);
+}
+const groupLabel = (g: string) => (g ? g.replace("GROUP_", "Bảng ").replace("Group ", "Bảng ") : "");
+
+Astro.response.headers.set("Cache-Control", "public, max-age=60, s-maxage=60");
+---
+<Base title={`${comp.nameVi}: lịch thi đấu, kết quả, BXH | Xem gì hôm nay`}>
+  <h1>{comp.nameVi}</h1>
+
+  <h2>Lịch thi đấu</h2>
+  {upcoming.length ? <div class="card"><MatchList matches={upcoming} showCompetition={false} showDate /></div>
+    : <p class="muted">Chưa có lịch trong thời gian tới.</p>}
+
+  <h2>Kết quả gần đây</h2>
+  {results.length ? <div class="card"><MatchList matches={results} showCompetition={false} showDate /></div>
+    : <p class="muted">Chưa có kết quả.</p>}
+
+  <h2>Bảng xếp hạng</h2>
+  {groups.size === 0 && <p class="muted">Chưa có bảng xếp hạng (cập nhật mỗi ngày lúc 3h sáng).</p>}
+  {[...groups.entries()].map(([g, rows]) => (
+    <div class="card table-wrap">
+      {g && <h3>{groupLabel(g)}</h3>}
+      <table>
+        <thead>
+          <tr><th>#</th><th class="left">Đội</th><th>Tr</th><th>T</th><th>H</th><th>B</th><th>HS</th><th>Đ</th></tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr>
+              <td>{r.position}</td>
+              <td class="left">
+                <span class="team">
+                  {r.team_crest && <img src={r.team_crest} alt="" width="18" height="18" loading="lazy" />}
+                  {r.team_short ?? r.team_name}
+                </span>
+              </td>
+              <td>{r.played}</td><td>{r.won}</td><td>{r.draw}</td><td>{r.lost}</td>
+              <td>{r.goal_diff > 0 ? `+${r.goal_diff}` : r.goal_diff}</td>
+              <td><strong>{r.points}</strong></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  ))}
+</Base>
+
+<style>
+  .table-wrap { overflow-x: auto; }
+  h3 { margin: 0; padding: 10px 14px 0; font-size: .9rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .88rem; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 6px; text-align: center; border-top: 1px solid var(--line); }
+  thead th { border-top: 0; color: var(--muted); font-weight: 500; }
+  .left { text-align: left; }
+  .team { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .team img { object-fit: contain; }
+</style>

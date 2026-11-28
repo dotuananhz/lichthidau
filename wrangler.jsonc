@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "xemgihomnay",
+  // Worker dùng chung cho web (Astro) và job đồng bộ (cron).
+  "main": "./src/worker.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "directory": "./dist/client", "binding": "ASSETS" },
+  "observability": { "enabled": true },
+  "triggers": {
+    // Mỗi phút: lấy trận hôm qua/hôm nay/ngày mai.
+    // Từ 20:00 đến 20:13 UTC (3h sáng giờ VN) còn lấy thêm BXH và lịch 10 ngày tới.
+    "crons": ["* * * * *"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "xemgihomnay",
+      // Thay bằng id thật sau khi chạy: npx wrangler d1 create xemgihomnay
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ]
+  // Token API đặt bằng: npx wrangler secret put FOOTBALL_DATA_TOKEN
+}

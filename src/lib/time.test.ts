@@ -1,0 +1,24 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { vnToday, vnDayRangeUtc, addDays, formatKickoff } from "./time.ts";
+
+test("vnToday chuyển sang ngày mới lúc 17:00 UTC", () => {
+  assert.equal(vnToday(new Date("2026-11-28T16:59:59Z")), "2026-11-28");
+  assert.equal(vnToday(new Date("2026-11-28T17:00:00Z")), "2026-11-29");
+});
+
+test("vnDayRangeUtc bắt đầu 17:00 UTC hôm trước", () => {
+  assert.deepEqual(vnDayRangeUtc("2026-11-29"), {
+    start: "2026-11-28T17:00:00.000Z",
+    end: "2026-11-29T17:00:00.000Z",
+  });
+});
+
+test("trận 20:00 UTC hiển thị 03:00 sáng hôm sau giờ VN", () => {
+  assert.equal(formatKickoff("2026-11-28T20:00:00Z"), "03:00");
+});
+
+test("addDays qua tháng", () => {
+  assert.equal(addDays("2026-11-30", 1), "2026-12-01");
+  assert.equal(addDays("2026-12-01", -1), "2026-11-30");
+});

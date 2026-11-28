@@ -1,0 +1,3 @@
+# Sao chép thành .dev.vars để chạy local (file .dev.vars không được commit).
+FOOTBALL_DATA_TOKEN=token_cua_ban
+ADMIN_TOKEN=mot_chuoi_bi_mat_bat_ky
