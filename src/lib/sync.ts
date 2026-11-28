@@ -137,10 +137,10 @@ export async function saveStandings(db: D1Database, s: FdStandings): Promise<num
 /**
  * Việc cần làm ở phút này. Luôn lấy trận hôm qua → ngày mai (1 request).
  * Lúc 20:00 UTC (3h sáng giờ VN) trở đi, mỗi phút làm thêm 1 việc:
- * phút 0..N-1 lấy BXH của từng giải (N = số giải), phút N lấy lịch 10 ngày tới.
+ * phút 0..N-1 lấy BXH của từng giải (N = số giải), phút N lấy lịch 7 ngày tới.
  * Tối đa 2 request/phút, dưới giới hạn 10 request/phút của gói Free.
  */
-export type Task = { kind: "recent" } | { kind: "standings"; code: string } | { kind: "upcoming" };
+export type Task = { kind: "recent" } | { kind: "standings"; code: string } | { kind: "upcoming" } | { kind: "past" };
 
 export function tasksFor(now: Date): Task[] {
   const tasks: Task[] = [{ kind: "recent" }];
@@ -161,7 +161,10 @@ export async function runTask(db: D1Database, api: FootballData, task: Task, now
     case "recent":
       return saveMatches(db, await api.matches(utcDay(now, -1), utcDay(now, 1)));
     case "upcoming":
-      return saveMatches(db, await api.matches(utcDay(now, 1), utcDay(now, 10)));
+      return saveMatches(db, await api.matches(utcDay(now, 1), utcDay(now, 7)));
+    case "past":
+      // Chỉ chạy tay (/admin/sync?task=past) để nạp 7 ngày trước; hôm qua đã có trong "recent".
+      return saveMatches(db, await api.matches(utcDay(now, -7), utcDay(now, -2)));
     case "standings":
       return saveStandings(db, await api.standings(task.code));
   }
@@ -192,4 +195,9 @@ export async function runLogged(db: D1Database, token: string, task: Task, now =
 /** Xoá log đồng bộ cũ hơn 7 ngày để bảng sync_runs không phình to. */
 export async function pruneSyncRuns(db: D1Database) {
   await db.prepare(`DELETE FROM sync_runs WHERE started_at < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-7 days')`).run();
+}
+
+/** Chỉ giữ trận của 7 ngày gần nhất (xoá trận cũ hơn 8 ngày cho chắc). BXH không bị đụng tới. */
+export async function pruneOldMatches(db: D1Database) {
+  await db.prepare(`DELETE FROM matches WHERE utc_date < strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-8 days')`).run();
 }

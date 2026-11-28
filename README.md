@@ -7,10 +7,12 @@ Chạy hoàn toàn trên Cloudflare gói miễn phí, dữ liệu từ [football
 
 - Một Worker duy nhất (`src/worker.ts`) vừa phục vụ web Astro, vừa chạy cron mỗi phút.
 - Mỗi phút: gọi `/v4/matches` 1 lần (trận hôm qua → ngày mai), chỉ ghi vào D1 những trận có thay đổi.
-- 20:00–20:08 UTC (3h sáng giờ VN): mỗi phút lấy thêm bảng xếp hạng của 1 giải, phút 20:08 lấy lịch 10 ngày tới.
+- 20:00–20:08 UTC (3h sáng giờ VN): mỗi phút lấy thêm bảng xếp hạng của 1 giải, phút 20:08 lấy lịch 7 ngày tới.
   Tối đa 2 request/phút, dưới giới hạn 10 request/phút của gói Free.
 - Kết quả từng lần đồng bộ được ghi vào bảng `sync_runs` (giữ 7 ngày).
-- Trang chủ tự cập nhật tỉ số mỗi 60 giây qua `/api/matches`.
+- 20:30 UTC mỗi ngày: xoá trận cũ hơn 8 ngày, nên D1 chỉ giữ khoảng 7 ngày trước và 7 ngày tới. BXH không bị xoá.
+- Trang chủ chỉ cho chọn ngày trong khoảng hôm nay ± 7 ngày (giờ VN).
+- Trang chủ, trang giải và trang đội yêu thích tự tải lại dữ liệu (30 giây khi có trận đang đá, 2 phút khi không) qua `/api/matches`, `/api/competition/<mã>`, `/api/teams`.
 - Giao diện: Tailwind CSS v4 + component shadcn/ui (React island trong Astro), tự theo chế độ sáng/tối của máy.
 - Đội yêu thích: bấm ngôi sao cạnh tên đội, danh sách lưu trong `localStorage` của trình duyệt (không cần đăng nhập).
   Trang chủ có mục "Đội yêu thích" ở trên cùng, trang `/doi-yeu-thich` có lịch và kết quả các đội đó.
@@ -22,7 +24,8 @@ Chạy hoàn toàn trên Cloudflare gói miễn phí, dữ liệu từ [football
 | `/doi-yeu-thich` | Lịch và kết quả của các đội đã đánh dấu |
 | `/api/matches?d=…` | JSON các trận trong ngày |
 | `/api/teams?ids=57,86` | JSON trận sắp đá và kết quả của các đội |
-| `POST /admin/sync?task=all` | Nạp dữ liệu thủ công (cần `ADMIN_TOKEN`) |
+| `/api/competition/PL` | JSON lịch, kết quả, BXH của một giải |
+| `POST /admin/sync?task=all` | Nạp dữ liệu thủ công (cần `ADMIN_TOKEN`); `task=past` chỉ nạp 7 ngày trước |
 
 ## Cài đặt lần đầu
 

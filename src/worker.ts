@@ -1,12 +1,12 @@
 // Điểm vào của Worker: web Astro (fetch) + job đồng bộ dữ liệu (scheduled).
 import { handle } from "@astrojs/cloudflare/handler";
 import { COMPETITIONS } from "./lib/competitions";
-import { pruneSyncRuns, runLogged, tasksFor, type Task } from "./lib/sync";
+import { pruneOldMatches, pruneSyncRuns, runLogged, tasksFor, type Task } from "./lib/sync";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * POST /admin/sync?task=recent|upcoming|standings|all  (header: Authorization: Bearer <ADMIN_TOKEN>)
+ * POST /admin/sync?task=recent|upcoming|past|standings|all  (header: Authorization: Bearer <ADMIN_TOKEN>)
  * Dùng để nạp dữ liệu lần đầu, không phải chờ tới 3h sáng. "all" chạy hết, cách nhau 7 giây
  * để không vượt 10 request/phút.
  */
@@ -18,7 +18,9 @@ async function adminSync(request: Request, env: Env): Promise<Response> {
   const which = new URL(request.url).searchParams.get("task") ?? "recent";
   const tasks: Task[] =
     which === "all"
-      ? [{ kind: "recent" }, { kind: "upcoming" }, ...COMPETITIONS.map((c) => ({ kind: "standings" as const, code: c.code }))]
+      ? [{ kind: "recent" }, { kind: "upcoming" }, { kind: "past" }, ...COMPETITIONS.map((c) => ({ kind: "standings" as const, code: c.code }))]
+      : which === "past"
+        ? [{ kind: "past" }]
       : which === "standings"
         ? COMPETITIONS.map((c) => ({ kind: "standings" as const, code: c.code }))
         : which === "upcoming"
@@ -44,6 +46,8 @@ export default {
     for (const task of tasksFor(now)) {
       await runLogged(env.DB, env.FOOTBALL_DATA_TOKEN, task, now, env.FOOTBALL_DATA_URL);
     }
-    if (now.getUTCHours() === 20 && now.getUTCMinutes() === 30) ctx.waitUntil(pruneSyncRuns(env.DB));
+    if (now.getUTCHours() === 20 && now.getUTCMinutes() === 30) {
+      ctx.waitUntil(Promise.all([pruneSyncRuns(env.DB), pruneOldMatches(env.DB)]));
+    }
   },
 } satisfies ExportedHandler<Env>;

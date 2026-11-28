@@ -1,36 +1,25 @@
 ---
 import Base from "@/layouts/Base.astro";
 import DayView from "@/components/app/DayView";
+import DatePicker from "@/components/app/DatePicker";
 import { matchesOnDay, lastSync } from "@/lib/queries";
 import { addDays, formatDay, isValidDay, vnToday } from "@/lib/time";
 
+// Chỉ cho xem 7 ngày trước đến 7 ngày tới (giờ VN); ngoài khoảng đó quay về hôm nay.
+const RANGE = 7;
 const today = vnToday();
+const minDay = addDays(today, -RANGE);
+const maxDay = addDays(today, RANGE);
 const d = Astro.url.searchParams.get("d");
-const day = isValidDay(d) ? d : today;
+const day = isValidDay(d) && d >= minDay && d <= maxDay ? d : today;
 const [matches, synced] = await Promise.all([matchesOnDay(day), lastSync()]);
-
-const tabs = [
-  { label: "Hôm qua", day: addDays(today, -1) },
-  { label: "Hôm nay", day: today },
-  { label: "Ngày mai", day: addDays(today, 1) },
-];
-const tabCls = (active: boolean) =>
-  `inline-flex h-8 items-center rounded-md px-3 text-sm font-medium transition-all ${active ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`;
 
 Astro.response.headers.set("Cache-Control", "public, max-age=30, s-maxage=30");
 ---
 <Base title={`Lịch thi đấu ${formatDay(day)} | Xem gì hôm nay`}>
   <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
     <h1 class="text-2xl font-semibold tracking-tight">{formatDay(day)}</h1>
-    <div class="flex flex-wrap items-center gap-2">
-      <nav class="bg-muted inline-flex rounded-lg p-1" aria-label="Chọn ngày">
-        {tabs.map((t) => <a href={t.day === today ? "/" : `/?d=${t.day}`} class={tabCls(t.day === day)}>{t.label}</a>)}
-      </nav>
-      <form method="get" action="/">
-        <input type="date" name="d" value={day} aria-label="Chọn ngày khác" onchange="this.form.submit()"
-          class="border-input bg-background dark:bg-input/30 h-9 rounded-md border px-3 text-sm shadow-xs" />
-      </form>
-    </div>
+    <DatePicker client:load day={day} today={today} range={RANGE} />
   </div>
   <DayView client:load day={day} isToday={day === today} matches={matches} syncedAt={synced} />
 </Base>
