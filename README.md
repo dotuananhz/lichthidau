@@ -1,22 +1,27 @@
 # Xem gì hôm nay
 
 Web tổng hợp lịch thi đấu, kết quả và bảng xếp hạng bóng đá theo giờ Việt Nam.
-Chạy hoàn toàn trên Cloudflare gói miễn phí, dữ liệu từ [football-data.org](https://www.football-data.org/) gói Free (12 giải).
+Chạy hoàn toàn trên Cloudflare gói miễn phí, dữ liệu từ [football-data.org](https://www.football-data.org/) gói Free: Ngoại hạng Anh, La Liga, Serie A, Bundesliga, Ligue 1, Champions League, Euro, World Cup.
 
 ## Cách hoạt động
 
 - Một Worker duy nhất (`src/worker.ts`) vừa phục vụ web Astro, vừa chạy cron mỗi phút.
 - Mỗi phút: gọi `/v4/matches` 1 lần (trận hôm qua → ngày mai), chỉ ghi vào D1 những trận có thay đổi.
-- 20:00–20:12 UTC (3h sáng giờ VN): mỗi phút lấy thêm bảng xếp hạng của 1 giải, phút 20:12 lấy lịch 10 ngày tới.
+- 20:00–20:08 UTC (3h sáng giờ VN): mỗi phút lấy thêm bảng xếp hạng của 1 giải, phút 20:08 lấy lịch 10 ngày tới.
   Tối đa 2 request/phút, dưới giới hạn 10 request/phút của gói Free.
 - Kết quả từng lần đồng bộ được ghi vào bảng `sync_runs` (giữ 7 ngày).
 - Trang chủ tự cập nhật tỉ số mỗi 60 giây qua `/api/matches`.
+- Giao diện: Tailwind CSS v4 + component shadcn/ui (React island trong Astro), tự theo chế độ sáng/tối của máy.
+- Đội yêu thích: bấm ngôi sao cạnh tên đội, danh sách lưu trong `localStorage` của trình duyệt (không cần đăng nhập).
+  Trang chủ có mục "Đội yêu thích" ở trên cùng, trang `/doi-yeu-thich` có lịch và kết quả các đội đó.
 
 | Đường dẫn | Nội dung |
 | --- | --- |
 | `/` , `/?d=2026-11-29` | Trận trong ngày (giờ VN), nhóm theo giải |
 | `/giai/ngoai-hang-anh` | Lịch, kết quả gần đây, bảng xếp hạng của một giải |
+| `/doi-yeu-thich` | Lịch và kết quả của các đội đã đánh dấu |
 | `/api/matches?d=…` | JSON các trận trong ngày |
+| `/api/teams?ids=57,86` | JSON trận sắp đá và kết quả của các đội |
 | `POST /admin/sync?task=all` | Nạp dữ liệu thủ công (cần `ADMIN_TOKEN`) |
 
 ## Cài đặt lần đầu
@@ -62,3 +67,5 @@ Kiểm tra: `npm test` (test giờ VN và lịch cron) và `npm run typecheck`.
 - Gói Free trả tỉ số trễ vài phút; gói "Free w/ Livescores" (12 EUR/tháng) bỏ độ trễ mà không cần sửa code.
 - Giờ lưu trong database là UTC; chuyển sang giờ VN ở `src/lib/time.ts`.
 - Danh sách giải, tên tiếng Việt và thứ tự hiển thị ở `src/lib/competitions.ts`.
+
+Thêm component shadcn khác: `npx shadcn@latest add <tên>` (đã có sẵn `components.json`).

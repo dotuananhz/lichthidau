@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro";
-import { matchesOnDay } from "../../lib/queries";
-import { hasScore, isLive, statusLabel } from "../../lib/status";
-import { isValidDay, vnToday } from "../../lib/time";
+import { matchesOnDay } from "@/lib/queries";
+import { hasScore, isLive, statusLabel } from "@/lib/status";
+import { isValidDay, vnToday } from "@/lib/time";
 
 export const GET: APIRoute = async ({ url }) => {
   const d = url.searchParams.get("d");

@@ -12,6 +12,8 @@ export interface MatchRow {
   competition_code: string;
   competition_name: string;
   competition_emblem: string | null;
+  home_team_id: number | null;
+  away_team_id: number | null;
   home_name: string | null;
   home_short: string | null;
   home_crest: string | null;
@@ -21,7 +23,7 @@ export interface MatchRow {
 }
 
 const MATCH_SELECT = `
-  SELECT m.id, m.utc_date, m.status, m.matchday, m.stage, m.home_score, m.away_score,
+  SELECT m.id, m.utc_date, m.home_team_id, m.away_team_id, m.status, m.matchday, m.stage, m.home_score, m.away_score,
          c.code AS competition_code, c.name AS competition_name, c.emblem AS competition_emblem,
          h.name AS home_name, h.short_name AS home_short, h.crest AS home_crest,
          a.name AS away_name, a.short_name AS away_short, a.crest AS away_crest
@@ -52,6 +54,7 @@ export async function competitionMatches(code: string, direction: "next" | "past
 }
 
 export interface StandingRow {
+  team_id: number;
   grp: string;
   position: number;
   played: number;
@@ -70,7 +73,7 @@ export interface StandingRow {
 
 export async function standings(code: string): Promise<StandingRow[]> {
   const { results } = await env.DB.prepare(
-    `SELECT s.grp, s.position, s.played, s.won, s.draw, s.lost, s.goals_for, s.goals_against,
+    `SELECT s.team_id, s.grp, s.position, s.played, s.won, s.draw, s.lost, s.goals_for, s.goals_against,
             s.goal_diff, s.points, s.form, t.name AS team_name, t.short_name AS team_short, t.crest AS team_crest
      FROM standings s
      JOIN competitions c ON c.id = s.competition_id
@@ -89,4 +92,17 @@ export async function lastSync(): Promise<string | null> {
     `SELECT finished_at FROM sync_runs WHERE status = 'ok' AND task = 'recent' ORDER BY id DESC LIMIT 1`,
   ).first<{ finished_at: string }>();
   return row?.finished_at ?? null;
+}
+
+/** Trận sắp tới và kết quả gần đây của một nhóm đội (dùng cho trang đội yêu thích). */
+export async function teamsMatches(teamIds: number[]): Promise<{ upcoming: MatchRow[]; recent: MatchRow[] }> {
+  if (teamIds.length === 0) return { upcoming: [], recent: [] };
+  const ph = teamIds.map((_, i) => `?${i + 2}`).join(",");
+  const now = new Date().toISOString();
+  const where = `(m.home_team_id IN (${ph}) OR m.away_team_id IN (${ph}))`;
+  const [up, rec] = await env.DB.batch<MatchRow>([
+    env.DB.prepare(`${MATCH_SELECT} WHERE ${where} AND m.utc_date >= ?1 AND m.status NOT IN ('FINISHED','AWARDED') ORDER BY m.utc_date LIMIT 30`).bind(now, ...teamIds),
+    env.DB.prepare(`${MATCH_SELECT} WHERE ${where} AND m.status IN ('FINISHED','AWARDED') AND m.utc_date <= ?1 ORDER BY m.utc_date DESC LIMIT 15`).bind(now, ...teamIds),
+  ]);
+  return { upcoming: up.results, recent: rec.results };
 }

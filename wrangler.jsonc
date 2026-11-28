@@ -9,7 +9,7 @@
   "observability": { "enabled": true },
   "triggers": {
     // Mỗi phút: lấy trận hôm qua/hôm nay/ngày mai.
-    // Từ 20:00 đến 20:13 UTC (3h sáng giờ VN) còn lấy thêm BXH và lịch 10 ngày tới.
+    // Từ 20:00 đến 20:08 UTC (3h sáng giờ VN) còn lấy thêm BXH và lịch 10 ngày tới.
     "crons": ["* * * * *"]
   },
   "d1_databases": [

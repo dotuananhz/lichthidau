@@ -1,5 +1,5 @@
 import { FootballData, type FdMatch, type FdStandings, type FdTeam } from "./football-data.ts";
-import { COMPETITIONS } from "./competitions.ts";
+import { COMPETITIONS, isTracked } from "./competitions.ts";
 import { utcDay } from "./time.ts";
 
 // Mọi câu upsert đều có WHERE ... IS NOT excluded...: dòng không đổi thì không bị ghi lại,
@@ -75,7 +75,9 @@ async function runBatch(db: D1Database, stmts: D1PreparedStatement[]): Promise<n
   return results.reduce((n, r) => n + (r.meta.changes ?? 0), 0);
 }
 
-export async function saveMatches(db: D1Database, matches: FdMatch[]): Promise<number> {
+export async function saveMatches(db: D1Database, all: FdMatch[]): Promise<number> {
+  // API trả về mọi giải trong gói; chỉ giữ những giải đang theo dõi.
+  const matches = all.filter((m) => isTracked(m.competition.code));
   const comps = new Map<number, FdMatch>();
   const teams = new Map<number, FdTeam>();
   for (const m of matches) {
@@ -134,8 +136,8 @@ export async function saveStandings(db: D1Database, s: FdStandings): Promise<num
 
 /**
  * Việc cần làm ở phút này. Luôn lấy trận hôm qua → ngày mai (1 request).
- * Lúc 20:00–20:12 UTC (3h sáng giờ VN) làm thêm 1 việc mỗi phút:
- * phút 0–11 lấy BXH của từng giải, phút 12 lấy lịch 10 ngày tới.
+ * Lúc 20:00 UTC (3h sáng giờ VN) trở đi, mỗi phút làm thêm 1 việc:
+ * phút 0..N-1 lấy BXH của từng giải (N = số giải), phút N lấy lịch 10 ngày tới.
  * Tối đa 2 request/phút, dưới giới hạn 10 request/phút của gói Free.
  */
 export type Task = { kind: "recent" } | { kind: "standings"; code: string } | { kind: "upcoming" };

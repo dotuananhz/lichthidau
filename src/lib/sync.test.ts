@@ -10,7 +10,7 @@ test("20:00 UTC lấy thêm BXH giải đầu tiên", () => {
   assert.deepEqual(tasksFor(new Date("2026-11-28T20:00:00Z")), [{ kind: "recent" }, { kind: "standings", code: "PL" }]);
 });
 
-test("20:12 UTC lấy lịch 10 ngày tới, 20:13 không làm thêm gì", () => {
-  assert.deepEqual(tasksFor(new Date("2026-11-28T20:12:00Z")), [{ kind: "recent" }, { kind: "upcoming" }]);
-  assert.deepEqual(tasksFor(new Date("2026-11-28T20:13:00Z")), [{ kind: "recent" }]);
+test("20:08 UTC lấy lịch 10 ngày tới, 20:09 không làm thêm gì", () => {
+  assert.deepEqual(tasksFor(new Date("2026-11-28T20:08:00Z")), [{ kind: "recent" }, { kind: "upcoming" }]);
+  assert.deepEqual(tasksFor(new Date("2026-11-28T20:09:00Z")), [{ kind: "recent" }]);
 });

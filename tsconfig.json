@@ -4,6 +4,10 @@
   "exclude": ["dist", "node_modules"],
   "compilerOptions": {
     "types": ["@cloudflare/workers-types"],
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    "jsx": "react-jsx",
+    "jsxImportSource": "react",
+    "baseUrl": ".",
+    "paths": { "@/*": ["./src/*"] }
   }
 }

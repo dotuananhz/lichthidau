@@ -1,80 +1,42 @@
 ---
-import Base from "../layouts/Base.astro";
-import MatchList from "../components/MatchList.astro";
-import { matchesOnDay, lastSync, type MatchRow } from "../lib/queries";
-import { addDays, formatDay, isValidDay, vnToday } from "../lib/time";
-import { byCode, priority } from "../lib/competitions";
-import { isLive } from "../lib/status";
+import Base from "@/layouts/Base.astro";
+import DayView from "@/components/app/DayView";
+import { matchesOnDay, lastSync } from "@/lib/queries";
+import { addDays, formatDay, isValidDay, vnToday } from "@/lib/time";
 
 const today = vnToday();
 const d = Astro.url.searchParams.get("d");
 const day = isValidDay(d) ? d : today;
-
 const [matches, synced] = await Promise.all([matchesOnDay(day), lastSync()]);
-
-// Nhóm theo giải, giải quan trọng lên trước.
-const groups = new Map<string, MatchRow[]>();
-for (const m of matches) {
-  const list = groups.get(m.competition_code) ?? [];
-  list.push(m);
-  groups.set(m.competition_code, list);
-}
-const sorted = [...groups.entries()].sort(([a], [b]) => priority(a) - priority(b));
 
 const tabs = [
   { label: "Hôm qua", day: addDays(today, -1) },
   { label: "Hôm nay", day: today },
   { label: "Ngày mai", day: addDays(today, 1) },
 ];
-const poll = day === today || matches.some((m) => isLive(m.status));
 const syncedFmt = synced
   ? new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit" }).format(new Date(synced))
   : null;
+const tabCls = (active: boolean) =>
+  `inline-flex h-8 items-center rounded-md px-3 text-sm font-medium transition-all ${active ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`;
 
 Astro.response.headers.set("Cache-Control", "public, max-age=30, s-maxage=30");
 ---
 <Base title={`Lịch thi đấu ${formatDay(day)} | Xem gì hôm nay`}>
-  <nav class="days" aria-label="Chọn ngày">
-    {tabs.map((t) => (
-      <a href={t.day === today ? "/" : `/?d=${t.day}`} class:list={{ active: t.day === day }}>{t.label}</a>
-    ))}
-    <form method="get" action="/">
-      <input type="date" name="d" value={day} aria-label="Chọn ngày khác" onchange="this.form.submit()" />
-    </form>
-  </nav>
-
-  <h1>{formatDay(day)}</h1>
-
-  {sorted.length === 0 && <p class="muted">Không có trận nào của các giải đang theo dõi trong ngày này.</p>}
-
-  {sorted.map(([code, list]) => (
-    <section class="card">
-      <h2 class="comp-title">
-        {list[0].competition_emblem && <img src={list[0].competition_emblem} alt="" width="20" height="20" />}
-        <a href={`/giai/${byCode(code)?.slug ?? ""}`}>{byCode(code)?.nameVi ?? list[0].competition_name}</a>
-      </h2>
-      <MatchList matches={list} showCompetition={false} />
-    </section>
-  ))}
-
-  {syncedFmt && <p class="muted small">Dữ liệu cập nhật lúc {syncedFmt}.</p>}
+  <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-semibold tracking-tight">{formatDay(day)}</h1>
+      {syncedFmt && <p class="text-muted-foreground text-sm">Cập nhật lúc {syncedFmt}</p>}
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <nav class="bg-muted inline-flex rounded-lg p-1" aria-label="Chọn ngày">
+        {tabs.map((t) => <a href={t.day === today ? "/" : `/?d=${t.day}`} class={tabCls(t.day === day)}>{t.label}</a>)}
+      </nav>
+      <form method="get" action="/">
+        <input type="date" name="d" value={day} aria-label="Chọn ngày khác" onchange="this.form.submit()"
+          class="border-input bg-background dark:bg-input/30 h-9 rounded-md border px-3 text-sm shadow-xs" />
+      </form>
+    </div>
+  </div>
+  <DayView client:load day={day} isToday={day === today} matches={matches} />
 </Base>
-
-{poll && <div id="live-refresh" data-day={day} hidden></div>}
-
-<script>
-  import { startLiveRefresh } from "../scripts/live-refresh";
-  const el = document.getElementById("live-refresh");
-  if (el?.dataset.day) startLiveRefresh(el.dataset.day);
-</script>
-
-<style>
-  .days { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
-  .days a { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); text-decoration: none; background: var(--card); font-size: .9rem; }
-  .days a.active { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .days input { padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-size: .9rem; }
-  .comp-title { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 14px; font-size: .95rem; border-bottom: 1px solid var(--line); }
-  .comp-title a { text-decoration: none; }
-  .comp-title img { object-fit: contain; }
-  .small { font-size: .8rem; }
-</style>
