@@ -5,9 +5,12 @@ import { useFavorites } from "@/hooks/use-favorites";
 import { cn } from "@/lib/utils";
 import { FavoriteButton } from "./FavoriteButton";
 import { MatchList } from "./MatchItem";
+import { isLive } from "@/lib/status";
 import { TeamCrest } from "./TeamCrest";
+import { usePolling } from "./use-polling";
 
-interface Props { upcoming: MatchRow[]; results: MatchRow[]; standings: StandingRow[] }
+type Data = { upcoming: MatchRow[]; results: MatchRow[]; standings: StandingRow[] };
+interface Props extends Data { code: string }
 
 const groupLabel = (g: string) => g.replace("GROUP_", "Bảng ").replace("Group ", "Bảng ");
 
@@ -64,7 +67,10 @@ function StandingsTable({ rows }: { rows: StandingRow[] }) {
   );
 }
 
-export default function CompetitionView({ upcoming, results, standings }: Props) {
+export default function CompetitionView({ code, ...initial }: Props) {
+  const { upcoming, results, standings } = usePolling<Data>(`/api/competition/${code}`, initial, (d) =>
+    d.upcoming.some((m) => isLive(m.status)) ? 30_000 : 120_000,
+  );
   const groups = new Map<string, StandingRow[]>();
   for (const r of standings) groups.set(r.grp, [...(groups.get(r.grp) ?? []), r]);
 

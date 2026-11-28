@@ -20,11 +20,25 @@ export default function FavoritesView() {
       return;
     }
     let cancelled = false;
-    fetch(`/api/teams?ids=${ids}`)
-      .then((r) => r.json() as Promise<Data>)
-      .then((d) => !cancelled && setData(d))
-      .catch(() => !cancelled && setData({ upcoming: [], recent: [] }));
-    return () => { cancelled = true; };
+    const load = (first: boolean) =>
+      fetch(`/api/teams?ids=${ids}`)
+        .then((r) => {
+          if (!r.ok) throw new Error(String(r.status));
+          return r.json() as Promise<Data>;
+        })
+        .then((d) => !cancelled && setData(d))
+        // Lần đầu lỗi thì hiện trống; các lần sau lỗi thì giữ dữ liệu cũ.
+        .catch(() => first && !cancelled && setData({ upcoming: [], recent: [] }));
+    load(true);
+    // Cứ 2 phút tải lại; tab ẩn thì bỏ qua, quay lại tab thì tải ngay.
+    const timer = setInterval(() => !document.hidden && load(false), 120_000);
+    const onVisible = () => !document.hidden && load(false);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [ids]);
 
   return (

@@ -14,9 +14,6 @@ const tabs = [
   { label: "Hôm nay", day: today },
   { label: "Ngày mai", day: addDays(today, 1) },
 ];
-const syncedFmt = synced
-  ? new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit" }).format(new Date(synced))
-  : null;
 const tabCls = (active: boolean) =>
   `inline-flex h-8 items-center rounded-md px-3 text-sm font-medium transition-all ${active ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`;
 
@@ -24,10 +21,7 @@ Astro.response.headers.set("Cache-Control", "public, max-age=30, s-maxage=30");
 ---
 <Base title={`Lịch thi đấu ${formatDay(day)} | Xem gì hôm nay`}>
   <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
-    <div>
-      <h1 class="text-2xl font-semibold tracking-tight">{formatDay(day)}</h1>
-      {syncedFmt && <p class="text-muted-foreground text-sm">Cập nhật lúc {syncedFmt}</p>}
-    </div>
+    <h1 class="text-2xl font-semibold tracking-tight">{formatDay(day)}</h1>
     <div class="flex flex-wrap items-center gap-2">
       <nav class="bg-muted inline-flex rounded-lg p-1" aria-label="Chọn ngày">
         {tabs.map((t) => <a href={t.day === today ? "/" : `/?d=${t.day}`} class={tabCls(t.day === day)}>{t.label}</a>)}
@@ -38,5 +32,5 @@ Astro.response.headers.set("Cache-Control", "public, max-age=30, s-maxage=30");
       </form>
     </div>
   </div>
-  <DayView client:load day={day} isToday={day === today} matches={matches} />
+  <DayView client:load day={day} isToday={day === today} matches={matches} syncedAt={synced} />
 </Base>

@@ -16,5 +16,5 @@ const [upcoming, results, table] = await Promise.all([
 Astro.response.headers.set("Cache-Control", "public, max-age=60, s-maxage=60");
 ---
 <Base title={`${comp.nameVi}: lịch thi đấu, kết quả, BXH | Xem gì hôm nay`} heading={comp.nameVi}>
-  <CompetitionView client:load upcoming={upcoming} results={results} standings={table} />
+  <CompetitionView client:load code={comp.code} upcoming={upcoming} results={results} standings={table} />
 </Base>

@@ -8,12 +8,31 @@ import { Button } from "@/components/ui/button";
 import { useFavorites } from "@/hooks/use-favorites";
 import { MatchList } from "./MatchItem";
 import { TeamCrest } from "./TeamCrest";
-import { useLiveMatches } from "./use-live-matches";
+import { formatSyncedAt, usePolling } from "./use-polling";
 
-interface Props { day: string; isToday: boolean; matches: MatchRow[] }
+interface Props { day: string; isToday: boolean; matches: MatchRow[]; syncedAt: string | null }
+type DayData = { matches: MatchRow[]; syncedAt: string | null };
 
-export default function DayView({ day, isToday, matches: initial }: Props) {
-  const matches = useLiveMatches(initial, day, isToday || initial.some((m) => isLive(m.status)));
+const NOT_STARTED = new Set(["SCHEDULED", "TIMED"]);
+
+/** Trận sắp bắt đầu trong 15 phút (hoặc đã tới giờ mà chưa có trạng thái đang đá). */
+function kicksOffSoon(m: MatchRow, now: number) {
+  const t = Date.parse(m.utc_date) - now;
+  return NOT_STARTED.has(m.status) && t <= 15 * 60_000 && t > -3 * 3600_000;
+}
+
+export default function DayView({ day, isToday, matches: initialMatches, syncedAt: initialSynced }: Props) {
+  const { matches, syncedAt } = usePolling<DayData>(
+    `/api/matches?d=${day}`,
+    { matches: initialMatches, syncedAt: initialSynced },
+    (d) => {
+      const live = d.matches.some((m) => isLive(m.status));
+      if (!isToday && !live) return null;
+      const now = Date.now();
+      return live || d.matches.some((m) => kicksOffSoon(m, now)) ? 30_000 : 120_000;
+    },
+  );
+  const syncedFmt = formatSyncedAt(syncedAt);
   const { favorites, isFavorite } = useFavorites();
   const [onlyFav, setOnlyFav] = useState(false);
 
@@ -39,11 +58,14 @@ export default function DayView({ day, isToday, matches: initial }: Props) {
         <Button variant={onlyFav ? "secondary" : "outline"} size="sm" onClick={() => setOnlyFav(true)}>
           <Star className="text-favorite fill-current" /> Đội yêu thích <span className="text-muted-foreground">{favMatches.length}</span>
         </Button>
-        {liveCount > 0 && (
-          <span className="text-live ml-auto flex items-center gap-1.5 text-sm font-medium">
-            <span className="bg-live size-2 animate-pulse rounded-full" /> {liveCount} trận đang đá
-          </span>
-        )}
+        <div className="ml-auto flex items-center gap-3 text-sm">
+          {liveCount > 0 && (
+            <span className="text-live flex items-center gap-1.5 font-medium">
+              <span className="bg-live size-2 animate-pulse rounded-full" /> {liveCount} trận đang đá
+            </span>
+          )}
+          {syncedFmt && <span className="text-muted-foreground">Cập nhật lúc {syncedFmt}</span>}
+        </div>
       </div>
 
       {(onlyFav || favMatches.length > 0) && (
