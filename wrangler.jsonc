@@ -7,9 +7,12 @@
   "compatibility_flags": ["nodejs_compat"],
   "assets": { "directory": "./dist/client", "binding": "ASSETS" },
   "observability": { "enabled": true },
+  // Tên miền riêng (zone dtanh.com nằm trong cùng tài khoản Cloudflare); workers.dev vẫn dùng được.
+  "routes": [{ "pattern": "xemgihomnay.dtanh.com", "custom_domain": true }],
+  "workers_dev": true,
   "triggers": {
     // Mỗi phút: lấy trận hôm qua/hôm nay/ngày mai.
-    // Từ 20:00 đến 20:08 UTC (3h sáng giờ VN) còn lấy thêm BXH và lịch 10 ngày tới.
+    // Từ 20:00 đến 20:08 UTC (3h sáng giờ VN) còn lấy thêm BXH và lịch 7 ngày tới.
     "crons": ["* * * * *"]
   },
   "d1_databases": [
