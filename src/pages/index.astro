@@ -20,7 +20,7 @@ Astro.response.headers.set("Cache-Control", "public, max-age=30, s-maxage=30");
   <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
     <h1 class="text-2xl font-semibold tracking-tight">{formatDay(day)}</h1>
     <!-- Below sm the picker sits in a fixed bottom bar; from sm up it stays next to the heading. -->
-    <div data-bottom-bar class="bg-background/95 fixed inset-x-0 bottom-0 z-20 border-t px-4 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] backdrop-blur sm:static sm:z-auto sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+    <div data-bottom-bar class="bg-background/95 fixed inset-x-0 bottom-0 z-20 border-t px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur sm:static sm:z-auto sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
       <DatePicker client:load day={day} today={today} range={RANGE} className="mx-auto max-w-md sm:mx-0 sm:max-w-none" />
     </div>
   </div>

@@ -30,6 +30,10 @@ interface DatePickerProps {
   className?: string;
 }
 
+/** Mobile: large outline buttons matching the date button; from sm up: compact ghost icons. */
+const ARROW_CLASS =
+  "size-12 border bg-background shadow-xs dark:border-input dark:bg-input/30 [&_svg:not([class*=size-])]:size-5 sm:size-9 sm:border-0 sm:bg-transparent sm:shadow-none sm:dark:bg-transparent sm:[&_svg:not([class*=size-])]:size-4";
+
 /** Day picker for the home page: previous/next buttons around a popover calendar. */
 export default function DatePicker({ day, today, range = 7, className }: DatePickerProps) {
   const [open, setOpen] = useState(false);
@@ -42,14 +46,18 @@ export default function DatePicker({ day, today, range = 7, className }: DatePic
   };
 
   return (
-    <div className={cn("flex items-center gap-1", className)}>
-      <Button variant="ghost" size="icon" aria-label="Ngày trước" disabled={day <= minDay} onClick={() => goTo(addDays(day, -1))}>
+    <div className={cn("flex items-center gap-2 sm:gap-1", className)}>
+      <Button variant="ghost" size="icon" className={ARROW_CLASS} aria-label="Ngày trước" disabled={day <= minDay} onClick={() => goTo(addDays(day, -1))}>
         <ChevronLeft />
       </Button>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <Button variant="outline" className="min-w-52 flex-1 justify-start font-normal sm:flex-none" aria-label="Chọn ngày">
-            <CalendarIcon className="text-muted-foreground" />
+          <Button
+            variant="outline"
+            className="h-12 min-w-52 flex-1 justify-center text-base font-medium sm:h-9 sm:flex-none sm:justify-start sm:text-sm sm:font-normal"
+            aria-label="Chọn ngày"
+          >
+            <CalendarIcon className="text-muted-foreground size-5 sm:size-4" />
             {formatDay(day)}
           </Button>
         </PopoverTrigger>
@@ -69,7 +77,7 @@ export default function DatePicker({ day, today, range = 7, className }: DatePic
           />
         </PopoverContent>
       </Popover>
-      <Button variant="ghost" size="icon" aria-label="Ngày sau" disabled={day >= maxDay} onClick={() => goTo(addDays(day, 1))}>
+      <Button variant="ghost" size="icon" className={ARROW_CLASS} aria-label="Ngày sau" disabled={day >= maxDay} onClick={() => goTo(addDays(day, 1))}>
         <ChevronRight />
       </Button>
     </div>

@@ -86,6 +86,6 @@
 /* Keep the last content clear of the fixed mobile bottom bar (see index.astro). */
 @media (width < 40rem) {
   body:has([data-bottom-bar]) {
-    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
   }
 }
