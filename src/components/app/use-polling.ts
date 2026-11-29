@@ -51,8 +51,3 @@ export function usePolling<T>(url: string, initial: T, interval: (data: T) => nu
   return data;
 }
 
-/** Giờ:phút theo giờ Việt Nam, ví dụ "01:20". */
-export function formatSyncedAt(iso: string | null): string | null {
-  if (!iso) return null;
-  return new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
-}

@@ -82,3 +82,10 @@
   * { @apply border-border outline-ring/50; }
   body { @apply bg-background text-foreground antialiased; }
 }
+
+/* Keep the last content clear of the fixed mobile bottom bar (see index.astro). */
+@media (width < 40rem) {
+  body:has([data-bottom-bar]) {
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+  }
+}

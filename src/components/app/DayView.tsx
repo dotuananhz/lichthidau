@@ -7,7 +7,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useFavorites } from "@/hooks/use-favorites";
 import { MatchList } from "./MatchItem";
 import { TeamCrest } from "./TeamCrest";
-import { formatSyncedAt, usePolling } from "./use-polling";
+import { formatSyncedAt, usePublishSyncedAt } from "./synced-at";
+import { usePolling } from "./use-polling";
 
 interface Props { day: string; isToday: boolean; matches: MatchRow[]; syncedAt: string | null }
 type DayData = { matches: MatchRow[]; syncedAt: string | null };
@@ -31,6 +32,7 @@ export default function DayView({ day, isToday, matches: initialMatches, syncedA
       return live || d.matches.some((m) => kicksOffSoon(m, now)) ? 30_000 : 120_000;
     },
   );
+  usePublishSyncedAt(syncedAt);
   const syncedFmt = formatSyncedAt(syncedAt);
   const { favorites, isFavorite } = useFavorites();
 
@@ -50,13 +52,14 @@ export default function DayView({ day, isToday, matches: initialMatches, syncedA
   return (
     <div className="flex flex-col gap-4">
       {(liveCount > 0 || syncedFmt) && (
-        <div className="flex flex-wrap items-center gap-3 text-sm">
+        // On mobile the sync time lives in the header, so this row only shows the live count there.
+        <div className={`${liveCount > 0 ? "flex" : "hidden sm:flex"} flex-wrap items-center gap-3 text-sm`}>
           {liveCount > 0 && (
             <span className="text-live flex items-center gap-1.5 font-medium">
               <span className="bg-live size-2 animate-pulse rounded-full" /> {liveCount} trận đang đá
             </span>
           )}
-          {syncedFmt && <span className="text-muted-foreground">Cập nhật lúc {syncedFmt}</span>}
+          {syncedFmt && <span className="text-muted-foreground hidden sm:inline">Cập nhật lúc {syncedFmt}</span>}
         </div>
       )}
 

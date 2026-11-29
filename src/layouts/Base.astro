@@ -2,8 +2,22 @@
 import "@/styles/global.css";
 import { COMPETITIONS } from "@/lib/competitions";
 import { Star } from "lucide-react";
-interface Props { title: string; heading?: string; description?: string }
-const { title, heading, description = "Lịch thi đấu, kết quả và bảng xếp hạng bóng đá theo giờ Việt Nam." } = Astro.props;
+import SyncedLabel from "@/components/app/SyncedLabel";
+
+interface Props {
+  title: string;
+  heading?: string;
+  description?: string;
+  /** Last sync time; when given, the header shows "Cập nhật lúc" on small screens. */
+  syncedAt?: string | null;
+}
+
+const {
+  title,
+  heading,
+  description = "Lịch thi đấu, kết quả và bảng xếp hạng bóng đá theo giờ Việt Nam.",
+  syncedAt,
+} = Astro.props;
 const path = Astro.url.pathname;
 const navCls = (active: boolean) =>
   `shrink-0 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${active ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground hover:bg-accent"}`;
@@ -12,7 +26,7 @@ const navCls = (active: boolean) =>
 <html lang="vi">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -31,9 +45,12 @@ const navCls = (active: boolean) =>
           <img src="/favicon.svg" alt="" class="size-6" />
           <span>Xem gì hôm nay</span>
         </a>
-        <a href="/doi-yeu-thich" class={`ml-auto inline-flex items-center gap-1.5 ${navCls(path === "/doi-yeu-thich")}`}>
-          <Star className="text-favorite size-4 fill-current" /> <span class="hidden sm:inline">Đội yêu thích</span>
-        </a>
+        <div class="ml-auto flex items-center gap-2">
+          {syncedAt !== undefined && <SyncedLabel client:load initial={syncedAt} className="sm:hidden" />}
+          <a href="/doi-yeu-thich" class={`inline-flex items-center gap-1.5 ${navCls(path === "/doi-yeu-thich")}`}>
+            <Star className="text-favorite size-4 fill-current" /> <span class="hidden sm:inline">Đội yêu thích</span>
+          </a>
+        </div>
       </div>
       <nav class="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-4 pb-2 [scrollbar-width:none]" aria-label="Giải đấu">
         <a href="/" class={navCls(path === "/")}>Hôm nay</a>
