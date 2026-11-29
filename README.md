@@ -1,6 +1,7 @@
 # Xem gì hôm nay
 
-Football fixtures, results and standings in Vietnam time, live at <https://xemgihomnay.dtanh.com>.
+Football fixtures, results and standings in Vietnam time, live at <https://lichthidau.dtanh.com>.
+Source: <https://github.com/dotuananhz/lichthidau>.
 Runs entirely on the Cloudflare free tier, with data from the [football-data.org](https://www.football-data.org/) free plan:
 Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Champions League, Euro and World Cup.
 
@@ -75,6 +76,7 @@ Checks: `npm test` (Vietnam-time and cron schedule tests) and `npm run typecheck
 - The free plan delays scores by a few minutes; the "Free w/ Livescores" plan (EUR 12/month) removes the delay with no code changes.
 - Times are stored in UTC; conversion to Vietnam time lives in `src/lib/time.ts`.
 - The competition list, Vietnamese names and display order live in `src/lib/competitions.ts`.
-- The custom domain is configured in `wrangler.jsonc` (`routes`); the workers.dev address stays enabled.
+- Custom domains are configured in `wrangler.jsonc` (`routes`): `lichthidau.dtanh.com` serves the site and the old
+  `xemgihomnay.dtanh.com` permanently redirects to it. The Worker and D1 database keep the name `xemgihomnay`.
 
 Add more shadcn components with `npx shadcn@latest add <name>` (`components.json` is already set up).

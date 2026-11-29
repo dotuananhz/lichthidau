@@ -3,6 +3,10 @@ import { handle } from "@astrojs/cloudflare/handler";
 import { COMPETITIONS } from "@/lib/competitions";
 import { pruneOldMatches, pruneSyncRuns, runLogged, tasksFor, type Task } from "@/lib/sync";
 
+/** Canonical host; the old host permanently redirects here so existing links keep working. */
+const CANONICAL_HOST = "lichthidau.dtanh.com";
+const LEGACY_HOSTS = new Set(["xemgihomnay.dtanh.com"]);
+
 /** Pause between tasks of a manual sync, to stay under the API limit of 10 requests per minute. */
 const MANUAL_SYNC_GAP_MS = 7_000;
 
@@ -48,7 +52,13 @@ const isCleanupMinute = (now: Date) => now.getUTCHours() === 20 && now.getUTCMin
 
 export default {
   async fetch(request, env, ctx) {
-    if (new URL(request.url).pathname === "/admin/sync") return adminSync(request, env);
+    const url = new URL(request.url);
+    if (LEGACY_HOSTS.has(url.hostname)) {
+      url.protocol = "https:";
+      url.hostname = CANONICAL_HOST;
+      return Response.redirect(url.toString(), 301);
+    }
+    if (url.pathname === "/admin/sync") return adminSync(request, env);
     return handle(request, env, ctx);
   },
 

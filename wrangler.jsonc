@@ -7,8 +7,12 @@
   "compatibility_flags": ["nodejs_compat"],
   "assets": { "directory": "./dist/client", "binding": "ASSETS" },
   "observability": { "enabled": true },
-  // Custom domain (the dtanh.com zone is in the same Cloudflare account); workers.dev stays enabled.
-  "routes": [{ "pattern": "xemgihomnay.dtanh.com", "custom_domain": true }],
+  // Custom domains (the dtanh.com zone is in the same Cloudflare account); workers.dev stays enabled.
+  // xemgihomnay.dtanh.com is the old address and only redirects to lichthidau.dtanh.com (see worker.ts).
+  "routes": [
+    { "pattern": "lichthidau.dtanh.com", "custom_domain": true },
+    { "pattern": "xemgihomnay.dtanh.com", "custom_domain": true }
+  ],
   "workers_dev": true,
   "triggers": {
     // Every minute: sync yesterday, today and tomorrow.
