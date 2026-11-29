@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 
 /**
- * Hỏi lại `url` định kỳ và trả về dữ liệu mới nhất.
- * `interval(data)` trả số mili giây tới lần hỏi sau, hoặc null để tạm dừng.
- * Tab bị ẩn thì không hỏi; khi quay lại tab sẽ hỏi ngay.
+ * Polls `url` and returns the latest JSON response, starting from `initial`.
+ * `interval(data)` returns the delay in ms until the next poll, or null to pause polling.
+ * Polling stops while the tab is hidden and resumes immediately when it becomes visible.
  */
 export function usePolling<T>(url: string, initial: T, interval: (data: T) => number | null): T {
   const [data, setData] = useState(initial);
@@ -30,7 +30,7 @@ export function usePolling<T>(url: string, initial: T, interval: (data: T) => nu
           setData(next);
         }
       } catch {
-        // Mất mạng tạm thời: lần sau thử lại.
+        // Transient network error: try again on the next tick.
       }
       schedule();
     };

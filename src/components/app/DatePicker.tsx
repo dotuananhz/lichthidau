@@ -7,30 +7,43 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { addDays, formatDay } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
-// Lịch làm việc với Date theo giờ máy người xem, nên luôn dựng Date từ chuỗi YYYY-MM-DD
-// (nửa đêm giờ địa phương) và đọc lại bằng getFullYear/getMonth/getDate, không qua UTC.
-const toDate = (day: string) => {
-  const [y, m, d] = day.split("-").map(Number);
-  return new Date(y, m - 1, d);
-};
-const toDay = (date: Date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+// The calendar works with Date objects in the viewer's local time zone. To avoid off-by-one
+// errors, dates are always built from the YYYY-MM-DD string (local midnight) and read back
+// with getFullYear/getMonth/getDate, never through UTC.
+function toDate(day: string): Date {
+  const [year, month, date] = day.split("-").map(Number);
+  return new Date(year, month - 1, date);
+}
 
-interface Props { day: string; today: string; range?: number; className?: string }
+function toDay(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
 
-export default function DatePicker({ day, today, range = 7, className }: Props) {
+interface DatePickerProps {
+  /** Selected day, YYYY-MM-DD (Vietnam time). */
+  day: string;
+  /** Today in Vietnam time, YYYY-MM-DD. */
+  today: string;
+  /** How many days before and after today can be picked. */
+  range?: number;
+  className?: string;
+}
+
+/** Day picker for the home page: previous/next buttons around a popover calendar. */
+export default function DatePicker({ day, today, range = 7, className }: DatePickerProps) {
   const [open, setOpen] = useState(false);
   const minDay = addDays(today, -range);
   const maxDay = addDays(today, range);
-  const go = (d: string) => {
-    if (d < minDay || d > maxDay || d === day) return;
+  const goTo = (target: string) => {
+    if (target < minDay || target > maxDay || target === day) return;
     setOpen(false);
-    window.location.href = d === today ? "/" : `/?d=${d}`;
+    window.location.href = target === today ? "/" : `/?d=${target}`;
   };
 
   return (
     <div className={cn("flex items-center gap-1", className)}>
-      <Button variant="ghost" size="icon" aria-label="Ngày trước" disabled={day <= minDay} onClick={() => go(addDays(day, -1))}>
+      <Button variant="ghost" size="icon" aria-label="Ngày trước" disabled={day <= minDay} onClick={() => goTo(addDays(day, -1))}>
         <ChevronLeft />
       </Button>
       <Popover open={open} onOpenChange={setOpen}>
@@ -51,12 +64,12 @@ export default function DatePicker({ day, today, range = 7, className }: Props) 
             endMonth={toDate(maxDay)}
             disabled={[{ before: toDate(minDay) }, { after: toDate(maxDay) }]}
             today={toDate(today)}
-            onSelect={(date) => date && go(toDay(date))}
+            onSelect={(date) => date && goTo(toDay(date))}
             required
           />
         </PopoverContent>
       </Popover>
-      <Button variant="ghost" size="icon" aria-label="Ngày sau" disabled={day >= maxDay} onClick={() => go(addDays(day, 1))}>
+      <Button variant="ghost" size="icon" aria-label="Ngày sau" disabled={day >= maxDay} onClick={() => goTo(addDays(day, 1))}>
         <ChevronRight />
       </Button>
     </div>

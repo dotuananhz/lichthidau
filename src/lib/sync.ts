@@ -2,8 +2,8 @@ import { FootballData, type FdMatch, type FdStandings, type FdTeam } from "./foo
 import { COMPETITIONS, isTracked } from "./competitions.ts";
 import { utcDay } from "./time.ts";
 
-// Mọi câu upsert đều có WHERE ... IS NOT excluded...: dòng không đổi thì không bị ghi lại,
-// nhờ vậy số dòng ghi mỗi ngày nằm xa giới hạn 100.000 của D1 gói free.
+// Every upsert has a `WHERE ... IS NOT excluded...` guard so unchanged rows are not rewritten.
+// This keeps daily row writes far below the D1 free-tier limit of 100,000.
 
 function teamStmt(db: D1Database, t: FdTeam) {
   return db
@@ -76,7 +76,7 @@ async function runBatch(db: D1Database, stmts: D1PreparedStatement[]): Promise<n
 }
 
 export async function saveMatches(db: D1Database, all: FdMatch[]): Promise<number> {
-  // API trả về mọi giải trong gói; chỉ giữ những giải đang theo dõi.
+  // The API returns every competition in the plan; keep only the tracked ones.
   const matches = all.filter((m) => isTracked(m.competition.code));
   const comps = new Map<number, FdMatch>();
   const teams = new Map<number, FdTeam>();
@@ -135,10 +135,10 @@ export async function saveStandings(db: D1Database, s: FdStandings): Promise<num
 }
 
 /**
- * Việc cần làm ở phút này. Luôn lấy trận hôm qua → ngày mai (1 request).
- * Lúc 20:00 UTC (3h sáng giờ VN) trở đi, mỗi phút làm thêm 1 việc:
- * phút 0..N-1 lấy BXH của từng giải (N = số giải), phút N lấy lịch 7 ngày tới.
- * Tối đa 2 request/phút, dưới giới hạn 10 request/phút của gói Free.
+ * Sync tasks for a given cron minute. Every minute fetches yesterday → tomorrow (one request).
+ * During the 20:00 UTC hour (3 AM in Vietnam) one extra task runs per minute: minutes 0..N-1
+ * fetch the standings of each competition (N = number of competitions), minute N fetches the
+ * next 7 days. That is at most 2 requests per minute, well under the free-tier limit of 10.
  */
 export type Task = { kind: "recent" } | { kind: "standings"; code: string } | { kind: "upcoming" } | { kind: "past" };
 
@@ -163,14 +163,14 @@ export async function runTask(db: D1Database, api: FootballData, task: Task, now
     case "upcoming":
       return saveMatches(db, await api.matches(utcDay(now, 1), utcDay(now, 7)));
     case "past":
-      // Chỉ chạy tay (/admin/sync?task=past) để nạp 7 ngày trước; hôm qua đã có trong "recent".
+      // Run manually (/admin/sync?task=past) to backfill the last 7 days; yesterday is covered by "recent".
       return saveMatches(db, await api.matches(utcDay(now, -7), utcDay(now, -2)));
     case "standings":
       return saveStandings(db, await api.standings(task.code));
   }
 }
 
-/** Chạy một việc và ghi kết quả vào sync_runs. Lỗi được ghi lại chứ không ném ra ngoài. */
+/** Runs one task and records the outcome in sync_runs. Errors are logged, never thrown. */
 export async function runLogged(db: D1Database, token: string, task: Task, now = new Date(), baseUrl?: string) {
   const api = new FootballData(token, baseUrl || undefined);
   const startedAt = new Date().toISOString();
@@ -180,7 +180,7 @@ export async function runLogged(db: D1Database, token: string, task: Task, now =
     rows = await runTask(db, api, task, now);
   } catch (e) {
     error = e instanceof Error ? e.message : String(e);
-    console.error(`[sync] ${taskName(task)} lỗi:`, error);
+    console.error(`[sync] ${taskName(task)} failed:`, error);
   }
   await db
     .prepare(
@@ -192,12 +192,12 @@ export async function runLogged(db: D1Database, token: string, task: Task, now =
   return { task: taskName(task), rows, error };
 }
 
-/** Xoá log đồng bộ cũ hơn 7 ngày để bảng sync_runs không phình to. */
+/** Deletes sync logs older than 7 days so sync_runs stays small. */
 export async function pruneSyncRuns(db: D1Database) {
   await db.prepare(`DELETE FROM sync_runs WHERE started_at < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-7 days')`).run();
 }
 
-/** Chỉ giữ trận của 7 ngày gần nhất (xoá trận cũ hơn 8 ngày cho chắc). BXH không bị đụng tới. */
+/** Keeps only the last week of matches (deletes those older than 8 days, for margin). Standings are untouched. */
 export async function pruneOldMatches(db: D1Database) {
   await db.prepare(`DELETE FROM matches WHERE utc_date < strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-8 days')`).run();
 }

@@ -7,16 +7,19 @@ import { useFavorites } from "@/hooks/use-favorites";
 import { MatchList } from "./MatchItem";
 import { TeamCrest } from "./TeamCrest";
 
-type Data = { upcoming: MatchRow[]; recent: MatchRow[] };
+interface TeamsData { upcoming: MatchRow[]; recent: MatchRow[] }
+
+const EMPTY: TeamsData = { upcoming: [], recent: [] };
+const REFRESH_MS = 120_000;
 
 export default function FavoritesView() {
   const { favorites, toggle } = useFavorites();
-  const [data, setData] = useState<Data | null>(null);
+  const [data, setData] = useState<TeamsData | null>(null);
   const ids = favorites.map((t) => t.id).join(",");
 
   useEffect(() => {
     if (!ids) {
-      setData({ upcoming: [], recent: [] });
+      setData(EMPTY);
       return;
     }
     let cancelled = false;
@@ -24,14 +27,14 @@ export default function FavoritesView() {
       fetch(`/api/teams?ids=${ids}`)
         .then((r) => {
           if (!r.ok) throw new Error(String(r.status));
-          return r.json() as Promise<Data>;
+          return r.json() as Promise<TeamsData>;
         })
         .then((d) => !cancelled && setData(d))
-        // Lần đầu lỗi thì hiện trống; các lần sau lỗi thì giữ dữ liệu cũ.
-        .catch(() => first && !cancelled && setData({ upcoming: [], recent: [] }));
+        // A failed first load shows the empty state; later failures keep the data on screen.
+        .catch(() => first && !cancelled && setData(EMPTY));
     load(true);
-    // Cứ 2 phút tải lại; tab ẩn thì bỏ qua, quay lại tab thì tải ngay.
-    const timer = setInterval(() => !document.hidden && load(false), 120_000);
+    // Refresh every 2 minutes while the tab is visible, and right away when it becomes visible.
+    const timer = setInterval(() => !document.hidden && load(false), REFRESH_MS);
     const onVisible = () => !document.hidden && load(false);
     document.addEventListener("visibilitychange", onVisible);
     return () => {

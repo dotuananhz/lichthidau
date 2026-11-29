@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro";
 import { teamsMatches } from "@/lib/queries";
 
-// GET /api/teams?ids=57,61 → trận sắp đá và kết quả gần đây của các đội (tối đa 20 đội).
+// GET /api/teams?ids=57,61 → upcoming matches and recent results for up to 20 teams.
 export const GET: APIRoute = async ({ url }) => {
   const ids = (url.searchParams.get("ids") ?? "")
     .split(",")

@@ -31,7 +31,7 @@ const navCls = (active: boolean) =>
     <meta name="description" content={description} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <script is:inline>
-      // Chế độ tối theo cài đặt hệ thống.
+      // Follow the system color scheme.
       const mq = window.matchMedia("(prefers-color-scheme: dark)");
       const apply = () => document.documentElement.classList.toggle("dark", mq.matches);
       apply();

@@ -11,6 +11,6 @@ export default defineConfig({
   vite: {
     plugins: [tailwindcss()],
   },
-  // Không dùng session, để khỏi phải tạo KV namespace.
+  // Sessions are not used, so no KV namespace is needed.
   session: false,
 });

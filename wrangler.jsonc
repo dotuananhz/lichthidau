@@ -1,28 +1,28 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "xemgihomnay",
-  // Worker dùng chung cho web (Astro) và job đồng bộ (cron).
+  // One Worker serves the Astro site and runs the data sync (cron).
   "main": "./src/worker.ts",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "assets": { "directory": "./dist/client", "binding": "ASSETS" },
   "observability": { "enabled": true },
-  // Tên miền riêng (zone dtanh.com nằm trong cùng tài khoản Cloudflare); workers.dev vẫn dùng được.
+  // Custom domain (the dtanh.com zone is in the same Cloudflare account); workers.dev stays enabled.
   "routes": [{ "pattern": "xemgihomnay.dtanh.com", "custom_domain": true }],
   "workers_dev": true,
   "triggers": {
-    // Mỗi phút: lấy trận hôm qua/hôm nay/ngày mai.
-    // Từ 20:00 đến 20:08 UTC (3h sáng giờ VN) còn lấy thêm BXH và lịch 7 ngày tới.
+    // Every minute: sync yesterday, today and tomorrow.
+    // 20:00-20:08 UTC (3 AM in Vietnam): also sync standings and the next 7 days.
     "crons": ["* * * * *"]
   },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "xemgihomnay",
-      // Thay bằng id thật sau khi chạy: npx wrangler d1 create xemgihomnay
+      // Created with: npx wrangler d1 create xemgihomnay
       "database_id": "32a8a454-0e79-453d-9da2-603968abe26c",
       "migrations_dir": "migrations"
     }
   ]
-  // Token API đặt bằng: npx wrangler secret put FOOTBALL_DATA_TOKEN
+  // Secrets: npx wrangler secret put FOOTBALL_DATA_TOKEN (and ADMIN_TOKEN)
 }

@@ -1,7 +1,8 @@
-// Các giải đang theo dõi, xếp theo thứ tự hiển thị.
-// Gói Free của football-data.org có 12 giải; ở đây lấy 5 giải VĐQG lớn, cúp châu Âu và World Cup.
-// Europa League, Conference League, Copa Libertadores, Copa América không có trong gói Free.
-// Muốn thêm giải khác trong gói (ELC, DED, PPL, BSA) chỉ cần thêm một dòng.
+// Tracked competitions, in display order.
+// The football-data.org free tier covers 12 competitions; we follow the top five European leagues,
+// the Champions League, the Euros and the World Cup. Europa League, Conference League, Copa
+// Libertadores and Copa América are not in the free tier. To track another free-tier competition
+// (ELC, DED, PPL, BSA), add one line here.
 export const COMPETITIONS = [
   { code: "PL", nameVi: "Ngoại hạng Anh", slug: "ngoai-hang-anh" },
   { code: "PD", nameVi: "La Liga", slug: "la-liga" },
@@ -23,7 +24,7 @@ export function byCode(code: string) {
   return COMPETITIONS.find((c) => c.code === code);
 }
 
-/** Thứ tự ưu tiên để sắp xếp giải trên trang chủ. */
+/** Sort key for ordering competitions on the home page. */
 export function priority(code: string): number {
   const i = COMPETITIONS.findIndex((c) => c.code === code);
   return i === -1 ? 999 : i;

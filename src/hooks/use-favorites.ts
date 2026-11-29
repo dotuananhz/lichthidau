@@ -1,7 +1,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 
-// Đội yêu thích lưu trong localStorage của trình duyệt: không cần đăng nhập,
-// mỗi thiết bị/trình duyệt có danh sách riêng.
+// Favorite teams are stored in localStorage: no account needed, and each
+// browser/device keeps its own list.
 export interface FavoriteTeam {
   id: number;
   name: string;
@@ -20,7 +20,7 @@ function read(): FavoriteTeam[] {
   try {
     raw = localStorage.getItem(KEY);
   } catch {
-    return EMPTY; // Trình duyệt chặn localStorage (chế độ riêng tư...).
+    return EMPTY; // localStorage is blocked (e.g. private browsing).
   }
   if (raw === cacheRaw) return cacheValue;
   cacheRaw = raw;
@@ -37,14 +37,14 @@ function write(list: FavoriteTeam[]) {
   try {
     localStorage.setItem(KEY, JSON.stringify(list));
   } catch {
-    // Không lưu được thì bỏ qua, giao diện vẫn chạy.
+    // Saving failed (quota or privacy mode); the UI keeps working without persistence.
   }
   window.dispatchEvent(new Event(EVENT));
 }
 
 function subscribe(cb: () => void) {
   window.addEventListener(EVENT, cb);
-  window.addEventListener("storage", cb); // đồng bộ giữa các tab
+  window.addEventListener("storage", cb); // keeps other tabs in sync
   return () => {
     window.removeEventListener(EVENT, cb);
     window.removeEventListener("storage", cb);

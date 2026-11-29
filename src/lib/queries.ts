@@ -32,7 +32,7 @@ const MATCH_SELECT = `
   LEFT JOIN teams h ON h.id = m.home_team_id
   LEFT JOIN teams a ON a.id = m.away_team_id`;
 
-/** Các trận trong một ngày theo giờ VN. */
+/** Matches on one calendar day in Vietnam time. */
 export async function matchesOnDay(day: string): Promise<MatchRow[]> {
   const { start, end } = vnDayRangeUtc(day);
   const { results } = await env.DB.prepare(
@@ -43,6 +43,7 @@ export async function matchesOnDay(day: string): Promise<MatchRow[]> {
   return results;
 }
 
+/** Upcoming (`next`) or finished (`past`) matches of one competition. */
 export async function competitionMatches(code: string, direction: "next" | "past", limit = 20): Promise<MatchRow[]> {
   const now = new Date().toISOString();
   const sql =
@@ -71,6 +72,7 @@ export interface StandingRow {
   team_crest: string | null;
 }
 
+/** Overall (TOTAL) standings of one competition, grouped and ordered by position. */
 export async function standings(code: string): Promise<StandingRow[]> {
   const { results } = await env.DB.prepare(
     `SELECT s.team_id, s.grp, s.position, s.played, s.won, s.draw, s.lost, s.goals_for, s.goals_against,
@@ -86,7 +88,7 @@ export async function standings(code: string): Promise<StandingRow[]> {
   return results;
 }
 
-/** Lần đồng bộ thành công gần nhất, để hiện "cập nhật lúc ...". */
+/** Finish time of the last successful match sync, shown as "Cập nhật lúc ...". */
 export async function lastSync(): Promise<string | null> {
   const row = await env.DB.prepare(
     `SELECT finished_at FROM sync_runs WHERE status = 'ok' AND task = 'recent' ORDER BY id DESC LIMIT 1`,
@@ -94,7 +96,7 @@ export async function lastSync(): Promise<string | null> {
   return row?.finished_at ?? null;
 }
 
-/** Trận sắp tới và kết quả gần đây của một nhóm đội (dùng cho trang đội yêu thích). */
+/** Upcoming matches and recent results for a set of teams (favorites page). */
 export async function teamsMatches(teamIds: number[]): Promise<{ upcoming: MatchRow[]; recent: MatchRow[] }> {
   if (teamIds.length === 0) return { upcoming: [], recent: [] };
   const ph = teamIds.map((_, i) => `?${i + 2}`).join(",");

@@ -1,4 +1,4 @@
--- Id của các bảng lấy luôn từ football-data.org.
+-- Primary keys reuse the ids from football-data.org.
 
 CREATE TABLE competitions (
   id         INTEGER PRIMARY KEY,

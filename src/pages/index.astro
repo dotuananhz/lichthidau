@@ -5,7 +5,7 @@ import DatePicker from "@/components/app/DatePicker";
 import { matchesOnDay, lastSync } from "@/lib/queries";
 import { addDays, formatDay, isValidDay, vnToday } from "@/lib/time";
 
-// Chỉ cho xem 7 ngày trước đến 7 ngày tới (giờ VN); ngoài khoảng đó quay về hôm nay.
+// Only today ± RANGE days (Vietnam time) can be viewed; anything else falls back to today.
 const RANGE = 7;
 const today = vnToday();
 const minDay = addDays(today, -RANGE);

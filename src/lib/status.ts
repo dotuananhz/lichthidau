@@ -1,4 +1,4 @@
-// Nhãn tiếng Việt cho trạng thái trận của football-data.org.
+// Vietnamese labels and helpers for football-data.org match statuses.
 export const LIVE_STATUSES = ["IN_PLAY", "PAUSED"];
 
 export function statusLabel(status: string): string {
@@ -14,10 +14,12 @@ export function statusLabel(status: string): string {
   }
 }
 
+/** True while the match is being played (including half-time). */
 export function isLive(status: string) {
   return LIVE_STATUSES.includes(status);
 }
 
+/** True when the score is meaningful: live, finished or awarded. */
 export function hasScore(status: string) {
   return isLive(status) || status === "FINISHED" || status === "AWARDED";
 }

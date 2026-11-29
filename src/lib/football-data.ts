@@ -1,4 +1,4 @@
-// Client nhỏ cho football-data.org API v4. Tài liệu: https://docs.football-data.org/
+// Minimal client for the football-data.org v4 API. Docs: https://docs.football-data.org/
 const DEFAULT_BASE = "https://api.football-data.org/v4";
 
 export interface FdTeam {
@@ -76,12 +76,13 @@ export class FootballData {
     return res.json() as Promise<T>;
   }
 
-  /** Mọi trận của các giải trong gói, từ dateFrom đến dateTo (UTC, tối đa 10 ngày). */
+  /** All matches of the subscribed competitions between dateFrom and dateTo (UTC, at most 10 days). */
   async matches(dateFrom: string, dateTo: string): Promise<FdMatch[]> {
     const data = await this.get<{ matches: FdMatch[] }>(`/matches?dateFrom=${dateFrom}&dateTo=${dateTo}`);
     return data.matches;
   }
 
+  /** Current standings of one competition. */
   async standings(code: string): Promise<FdStandings> {
     return this.get<FdStandings>(`/competitions/${code}/standings`);
   }
